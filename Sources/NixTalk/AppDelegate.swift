@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let rewriter = Rewriter()
     private let bar = WaveBar()
     private let tones = TonePanel()
+    private let toast = Toast()
     private var recording = false
     private var busy = false
     private let taps = ModifierTaps()
@@ -48,7 +49,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func registerHotkeys() {
         let keys = [Settings.shared.dictationKey, Settings.shared.rewriteKey]
-        Hotkeys.shared.register(keys)
+        let failed = Hotkeys.shared.register(keys)
+        if !failed.isEmpty {
+            let names = failed.map(\.display).joined(separator: ", ")
+            TextIO.log("hotkey register failed: \(names)")
+            toast.show("Could not set hotkey \(names). Another app may use it. Pick a different one in Settings.")
+        }
         var t: [UInt32: UInt16] = [:]
         for (i, k) in keys.enumerated() where k.isModifierOnly { t[UInt32(i + 1)] = UInt16(k.keyCode) }
         taps.targets = t
@@ -81,10 +87,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.contentView = NSHostingView(rootView: SettingsView())
             w.isReleasedWhenClosed = false
             w.center()
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in self?.settingsClosed() }
             settingsWindow = w
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    private func settingsClosed() {
+        NotificationCenter.default.post(name: .settingsClosing, object: nil)
+        HotkeyGate.paused = false
+        registerHotkeys()
     }
 
     private func pressed(_ id: UInt32) {
@@ -126,12 +139,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             var text = ""
             do { text = try await transcriber.transcribe(samples) } catch { TextIO.log("asr error: \(error)") }
             TextIO.log("asr \(samples.count) samples -> \(text.count) chars")
-            if auto, !text.isEmpty { text = await rewriter.rewrite(text, tone: tone) }
-            let final = text
+            var note: String?
+            if auto, !text.isEmpty {
+                let r = await rewriter.rewrite(text, tone: tone)
+                text = r.text
+                note = r.note
+            }
+            let final = text, finalNote = note
             await MainActor.run {
                 self.bar.hide()
                 self.busy = false
                 TextIO.paste(final)
+                if let finalNote { self.toast.show(finalNote) }
             }
         }
     }
@@ -148,7 +167,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     await MainActor.run {
                         self.tones.close()
                         self.busy = false
-                        TextIO.paste(out)
+                        TextIO.paste(out.text)
+                        if let note = out.note { self.toast.show(note) }
                     }
                 }
             }

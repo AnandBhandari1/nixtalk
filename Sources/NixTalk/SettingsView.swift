@@ -12,6 +12,20 @@ struct HotkeyField: View {
             recording ? stop() : start()
         }
         .frame(minWidth: 110)
+        .onReceive(NotificationCenter.default.publisher(for: .settingsClosing)) { _ in
+            if recording { cancel() }
+        }
+        .onDisappear {
+            if recording { cancel() }
+        }
+    }
+
+    private func cancel() {
+        recording = false
+        pending = nil
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        HotkeyGate.paused = false
     }
 
     private func start() {
@@ -55,6 +69,7 @@ enum HotkeyGate {
 
 extension Notification.Name {
     static let hotkeysChanged = Notification.Name("hotkeysChanged")
+    static let settingsClosing = Notification.Name("settingsClosing")
 }
 
 struct SettingsView: View {

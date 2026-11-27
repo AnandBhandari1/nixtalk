@@ -57,6 +57,45 @@ final class WaveBar {
     func hide() { panel.orderOut(nil) }
 }
 
+final class Toast {
+    private var panel: NSPanel?
+    private var hideWork: DispatchWorkItem?
+
+    func show(_ message: String) {
+        hideWork?.cancel()
+        panel?.orderOut(nil)
+        let label = Text(message)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(.white)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 420)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.85)))
+            .fixedSize(horizontal: false, vertical: true)
+        let host = NSHostingView(rootView: label)
+        let size = host.fittingSize
+        let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.level = .statusBar
+        p.ignoresMouseEvents = true
+        p.hasShadow = true
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.contentView = host
+        let f = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        p.setFrameOrigin(NSPoint(x: f.midX - size.width / 2, y: f.maxY - size.height - 44))
+        p.orderFrontRegardless()
+        panel = p
+        let work = DispatchWorkItem { [weak self] in
+            self?.panel?.orderOut(nil)
+            self?.panel = nil
+        }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)
+    }
+}
+
 final class ToneModel: ObservableObject {
     @Published var busy = false
 }

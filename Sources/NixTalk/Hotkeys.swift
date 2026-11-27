@@ -24,16 +24,21 @@ final class Hotkeys {
         }, 2, &types, nil, &handler)
     }
 
-    func register(_ combos: [HotkeyCombo]) {
+    @discardableResult
+    func register(_ combos: [HotkeyCombo]) -> [HotkeyCombo] {
         unregisterAll()
+        var failed: [HotkeyCombo] = []
         for (i, c) in combos.enumerated() {
             if c.isModifierOnly { continue }
             var ref: EventHotKeyRef?
             let id = EventHotKeyID(signature: OSType(0x4E58544B), id: UInt32(i + 1))
             if RegisterEventHotKey(c.keyCode, c.modifiers, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
                 refs.append(ref)
+            } else {
+                failed.append(c)
             }
         }
+        return failed
     }
 
     func unregisterAll() {

@@ -22,19 +22,71 @@ actor Rewriter {
         vocab = llama_model_get_vocab(m)
     }
 
-    func rewrite(_ text: String, tone: Tone) -> String {
+    struct Result {
+        var text: String
+        var note: String?
+    }
+
+    func rewrite(_ text: String, tone: Tone) -> Result {
+        let first = generate(text, tone: tone, retry: false)
+        guard let out = first, tone != .fix, Rewriter.looksLikeReply(text, out) else { return Result(text: first ?? text, note: nil) }
+        TextIO.log("rewrite \(tone.rawValue): reply check failed, retrying")
+        if let again = generate(text, tone: tone, retry: true), !Rewriter.looksLikeReply(text, again) { return Result(text: again, note: nil) }
+        TextIO.log("rewrite \(tone.rawValue): reply check failed twice, kept original text")
+        return Result(text: text, note: "\(tone.rawValue) rewrite looked like a reply, so your text was kept as it was.")
+    }
+
+    static func looksLikeReply(_ input: String, _ out: String) -> Bool {
+        let answerStarts = ["sure", "here's", "here is", "certainly", "of course", "okay, here", "absolutely", "oh, i'm sorry", "i'm sorry to hear", "sorry to hear", "i hope you", "no problem", "don't worry", "you're welcome", "you are welcome", "glad i could", "why don't", "why did"]
+        let lo = out.lowercased(), li = input.lowercased()
+        return answerStarts.contains(where: { lo.hasPrefix($0) && !li.hasPrefix($0) }) || overlap(input, out) < 0.34
+    }
+
+    static let connectors: Set<String> = ["since", "because", "if", "unless", "until", "when", "while", "although", "though", "before", "after", "so", "but", "otherwise"]
+
+    static func keyClauses(_ text: String) -> [[String]] {
+        var clauses: [[String]] = []
+        var current: [String]?
+        for raw in text.lowercased().components(separatedBy: .whitespacesAndNewlines) where !raw.isEmpty {
+            let word = raw.filter { $0.isLetter || $0.isNumber }
+            if connectors.contains(word) {
+                if let c = current, !c.isEmpty { clauses.append(c) }
+                current = []
+                continue
+            }
+            if current != nil, word.count >= 4 || word.allSatisfy(\.isNumber) && !word.isEmpty { current?.append(word) }
+            if raw.last.map({ ".,;:!?".contains($0) }) == true {
+                if let c = current, !c.isEmpty { clauses.append(c) }
+                current = nil
+            }
+        }
+        if let c = current, !c.isEmpty { clauses.append(c) }
+        return clauses
+    }
+
+    static func missingClauses(_ input: String, _ out: String) -> [String] {
+        let have = Set(out.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "").components(separatedBy: CharacterSet.alphanumerics.inverted))
+        return keyClauses(input).filter { c in Double(c.filter { have.contains($0) }.count) / Double(c.count) < 0.6 }.map { $0.joined(separator: " ") }
+    }
+
+    private func generate(_ text: String, tone: Tone, retry: Bool) -> String? {
         load()
-        guard let ctx, let vocab else { return text }
-        let system = tone.instruction
+        guard let ctx, let vocab else { return nil }
+        let system = tone.instruction + (retry ? " Your last answer replied to the text. Do not reply. Rewrite the text itself and keep every fact, reason and condition." : "")
         let prompt = "<|im_start|>system\n\(system)<|im_end|>\n\(tone.examples.map { "<|im_start|>user\n<text>\($0.0)</text><|im_end|>\n<|im_start|>assistant\n\($0.1)<|im_end|>\n" }.joined())<|im_start|>user\n<text>\(text)</text><|im_end|>\n<|im_start|>assistant\n"
         llama_memory_clear(llama_get_memory(ctx), true)
         var tokens = tokenize(prompt, vocab: vocab)
-        if tokens.isEmpty || tokens.count > 3000 { return text }
+        if tokens.isEmpty || tokens.count > 3000 { return nil }
         let sparams = llama_sampler_chain_default_params()
-        guard let sampler = llama_sampler_chain_init(sparams) else { return text }
+        guard let sampler = llama_sampler_chain_init(sparams) else { return nil }
         defer { llama_sampler_free(sampler) }
-        llama_sampler_chain_add(sampler, llama_sampler_init_greedy())
-        if tokens.withUnsafeMutableBufferPointer({ llama_decode(ctx, llama_batch_get_one($0.baseAddress, Int32($0.count))) }) != 0 { return text }
+        if retry {
+            llama_sampler_chain_add(sampler, llama_sampler_init_temp(0.4))
+            llama_sampler_chain_add(sampler, llama_sampler_init_dist(42))
+        } else {
+            llama_sampler_chain_add(sampler, llama_sampler_init_greedy())
+        }
+        if tokens.withUnsafeMutableBufferPointer({ llama_decode(ctx, llama_batch_get_one($0.baseAddress, Int32($0.count))) }) != 0 { return nil }
         var bytes: [UInt8] = []
         let maxNew = min(1000, tokens.count + 200)
         for _ in 0..<maxNew {
@@ -45,13 +97,7 @@ actor Rewriter {
         }
         tokens.removeAll()
         let out = Rewriter.clean(String(decoding: bytes, as: UTF8.self))
-        if out.isEmpty { return text }
-        let answerStarts = ["sure", "here's", "here is", "certainly", "of course", "okay, here", "absolutely", "oh, i'm sorry", "i'm sorry to hear", "sorry to hear", "i hope you", "no problem", "don't worry", "you're welcome", "you are welcome", "glad i could", "why don't", "why did"]
-        let lo = out.lowercased(), li = text.lowercased()
-        if tone != .fix, answerStarts.contains(where: { lo.hasPrefix($0) && !li.hasPrefix($0) }) || Rewriter.overlap(text, out) < 0.34 {
-            return rewrite(text, tone: .fix)
-        }
-        return out
+        return out.isEmpty ? nil : out
     }
 
     static func overlap(_ a: String, _ b: String) -> Double {
