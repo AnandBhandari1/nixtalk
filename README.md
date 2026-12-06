@@ -94,9 +94,9 @@ build/NixTalk.app/Contents/MacOS/NixTalk --selftest /path/to/audio.wav --model /
 
 Diagnostics (never your spoken text) are logged to `~/Library/Logs/NixTalk.log` with `0600` permissions.
 
-## License & Attribution
+## License & Third-Party Disclaimer
 
-- NixTalk is licensed under the [MIT License](LICENSE).
-- Speech model downloaded separately by the user: [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0) via [FluidInference's CoreML weights](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml).
+- **NixTalk source code** is licensed under the [MIT License](LICENSE).
+- **Third-party models and assets** (including [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and [FluidInference's CoreML weights](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml), which are downloaded separately by the user inside the app) are **not** bundled with NixTalk and are **not** covered by NixTalk's MIT license. They remain the property of their respective owners and are governed by their own respective licenses (e.g., [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)).
 
-See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for details.
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full details.

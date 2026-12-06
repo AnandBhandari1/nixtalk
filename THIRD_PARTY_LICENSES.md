@@ -1,8 +1,8 @@
-# Third-Party Licenses & Attributions
+# Third-Party Licenses & Disclaimer
 
 NixTalk's source code is 100% MIT-licensed Swift with **zero third-party code dependencies** (Apple system frameworks only).
 
-The speech recognition model is downloaded separately by the user inside the app:
+Any third-party speech models or external assets downloaded separately by the user inside the app are **not** covered by NixTalk's MIT license. They remain the property of their respective owners and are subject to their own respective licenses.
 
 ## NVIDIA Parakeet TDT 0.6B v3 (CoreML)
 
