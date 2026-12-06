@@ -1,0 +1,15 @@
+.build*/
+build/
+models/
+vendor/
+graft/
+docs/
+.claude/
+.crush/
+.ignore
+AGENTS.md
+CLAUDE.md
+.DS_Store
+videos/*/node_modules/
+videos/*/.hyperframes/
+videos/*/renders/

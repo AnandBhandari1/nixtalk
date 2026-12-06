@@ -48,7 +48,7 @@ final class WaveBar {
     func show(processing: Bool) {
         model.processing = processing
         if !processing { model.levels = Array(repeating: 0, count: model.levels.count) }
-        let screen = NSScreen.main ?? NSScreen.screens[0]
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let f = screen.visibleFrame
         panel.setFrameOrigin(NSPoint(x: f.midX - 90, y: f.maxY - 34))
         panel.orderFrontRegardless()
@@ -57,7 +57,7 @@ final class WaveBar {
     func hide() { panel.orderOut(nil) }
 }
 
-final class Toast {
+final class Toast: @unchecked Sendable {
     private var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
@@ -83,7 +83,7 @@ final class Toast {
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.contentView = host
-        let f = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        guard let f = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame else { return }
         p.setFrameOrigin(NSPoint(x: f.midX - size.width / 2, y: f.maxY - size.height - 44))
         p.orderFrontRegardless()
         panel = p
@@ -93,90 +93,5 @@ final class Toast {
         }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)
-    }
-}
-
-final class ToneModel: ObservableObject {
-    @Published var busy = false
-}
-
-struct ToneView: View {
-    @ObservedObject var model: ToneModel
-    var pick: (Tone) -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if model.busy {
-                ProgressView().controlSize(.small).padding(.horizontal, 8)
-                Text("Rewriting…").font(.system(size: 12)).foregroundColor(.secondary).padding(.trailing, 8)
-            } else {
-                ForEach(Tone.allCases) { t in
-                    Button(t.rawValue) { pick(t) }
-                        .buttonStyle(.borderless)
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 4)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.06)))
-                }
-            }
-        }
-        .padding(6)
-        .background(VisualEffect().clipShape(RoundedRectangle(cornerRadius: 10)))
-        .fixedSize()
-    }
-}
-
-struct VisualEffect: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = .popover
-        v.state = .active
-        return v
-    }
-    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
-}
-
-final class TonePanel {
-    private var panel: NSPanel?
-    private var monitors: [Any] = []
-    let model = ToneModel()
-
-    func show(near rect: NSRect?, pick: @escaping (Tone) -> Void) {
-        close()
-        model.busy = false
-        let host = NSHostingView(rootView: ToneView(model: model, pick: pick))
-        let size = host.fittingSize
-        let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        p.isOpaque = false
-        p.backgroundColor = .clear
-        p.level = .popUpMenu
-        p.hasShadow = true
-        p.becomesKeyOnlyIfNeeded = true
-        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        p.contentView = host
-        let anchor = rect ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
-        var origin = NSPoint(x: anchor.minX, y: anchor.minY - size.height - 6)
-        if let screen = NSScreen.screens.first(where: { $0.frame.contains(anchor.origin) }) ?? NSScreen.main {
-            let f = screen.visibleFrame
-            if origin.y < f.minY { origin.y = anchor.maxY + 6 }
-            origin.x = min(max(origin.x, f.minX + 4), f.maxX - size.width - 4)
-            origin.y = min(max(origin.y, f.minY + 4), f.maxY - size.height - 4)
-        }
-        p.setFrameOrigin(origin)
-        p.orderFrontRegardless()
-        panel = p
-        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            if self?.model.busy == false { self?.close() }
-        } as Any)
-        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] e in
-            if e.keyCode == 53, self?.model.busy == false { self?.close() }
-        } as Any)
-    }
-
-    func close() {
-        monitors.forEach { NSEvent.removeMonitor($0) }
-        monitors.removeAll()
-        panel?.orderOut(nil)
-        panel = nil
     }
 }

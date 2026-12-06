@@ -1,5 +1,7 @@
 import SwiftUI
 import AppKit
+import AVFoundation
+import ApplicationServices
 
 struct HotkeyField: View {
     @Binding var combo: HotkeyCombo
@@ -74,23 +76,107 @@ extension Notification.Name {
 
 struct SettingsView: View {
     @ObservedObject var s = Settings.shared
+    @ObservedObject var model = ModelStore.shared
+    @State private var micGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+    @State private var axGranted = AXIsProcessTrusted()
 
     var body: some View {
         Form {
-            LabeledContent("Voice typing") { HotkeyField(combo: $s.dictationKey) }
-            Picker("Hotkey mode", selection: $s.toggleMode) {
-                Text("Hold to talk").tag(false)
-                Text("Press to start / stop").tag(true)
+            Section("Speech Model") {
+                LabeledContent("Parakeet TDT v3") {
+                    modelTrailingView
+                }
+                if case .downloading(let progress, let detail) = model.status {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: progress)
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if case .failed(let message) = model.status {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
             }
-            LabeledContent("Fix selected text") { HotkeyField(combo: $s.rewriteKey) }
-            Picker("Default tone", selection: $s.defaultTone) {
-                ForEach(Tone.allCases) { Text($0.rawValue).tag($0) }
+            Section("Permissions") {
+                LabeledContent("Microphone") {
+                    if micGranted {
+                        Label("Granted", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Button("Open Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    }
+                }
+                LabeledContent("Accessibility") {
+                    if axGranted {
+                        Label("Granted", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Button("Open Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    }
+                }
             }
-            Toggle("Auto-correct dictation", isOn: $s.autoCorrect)
-            Toggle("Launch at login", isOn: $s.launchAtLogin)
+            Section("Dictation") {
+                LabeledContent("Voice typing") { HotkeyField(combo: $s.dictationKey) }
+                Picker("Hotkey mode", selection: $s.toggleMode) {
+                    Text("Hold to talk").tag(false)
+                    Text("Press to start / stop").tag(true)
+                }
+                Toggle("Auto-correct", isOn: $s.autoCorrect)
+                Toggle("Launch at login", isOn: $s.launchAtLogin)
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 380)
+        .frame(width: 420)
         .fixedSize()
+        .onAppear { refreshPermissions() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshPermissions()
+        }
+    }
+
+    private func refreshPermissions() {
+        micGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        axGranted = AXIsProcessTrusted()
+    }
+
+    @ViewBuilder
+    private var modelTrailingView: some View {
+        switch model.status {
+        case .notDownloaded:
+            Button("Download (~480 MB)") { model.startDownload() }
+                .buttonStyle(.borderedProminent)
+        case .downloading:
+            Button("Cancel") { model.cancelDownload() }
+        case .loading:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Loading…").foregroundStyle(.secondary)
+            }
+        case .ready(let bytes):
+            HStack(spacing: 8) {
+                Label(
+                    ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file),
+                    systemImage: "checkmark.circle.fill"
+                )
+                .foregroundStyle(.green)
+                Button("Show") { model.revealInFinder() }
+                if !model.isBundled {
+                    Button("Delete", role: .destructive) { model.deleteModel() }
+                }
+            }
+        case .failed:
+            Button("Retry") { model.startDownload() }
+                .buttonStyle(.borderedProminent)
+        }
     }
 }
