@@ -1,8 +1,4 @@
-<p align="center"><a href="Resources/demo.mp4"><img src="Resources/banner.jpg" alt="NixTalk. Click to watch the demo video." width="100%"></a></p>
-
-<p align="center"><video src="https://github.com/AnandBhandari1/nixtalk/raw/main/Resources/demo.mp4" controls muted width="100%"></video></p>
-
-<p align="center"><a href="Resources/demo.mp4">▶ Open the demo video directly</a></p>
+<p align="center"><img src="Resources/banner.jpg" alt="NixTalk. Offline voice typing from your menu bar." width="100%"></p>
 
 ## Install with your AI agent
 
@@ -15,7 +11,7 @@ Do these steps in order, run the commands yourself, and tell me if one fails:
 1. Check this is macOS 14 or later (`sw_vers -productVersion`) on Apple Silicon (`uname -m` must be `arm64`). If not, stop and tell me.
 2. Check Xcode or the Command Line Tools are installed (`xcode-select -p`). If not, run `xcode-select --install`, wait for it to finish, then continue.
 3. Clone the project: `git clone https://github.com/AnandBhandari1/nixtalk.git ~/nixtalk` (skip this if the folder exists). Then pull the latest main or release tag: `cd ~/nixtalk && git fetch --tags && git pull`.
-4. Build and install the app: `cd ~/nixtalk && ./build.sh --install`. This builds a ~600 KB native Swift app and copies it to `/Applications/NixTalk.app`.
+4. Build and install the app: `cd ~/nixtalk && ./build.sh --install`. This builds a native Swift app of about 23 MB and copies it to `/Applications/NixTalk.app`.
 5. Launch the app: `open /Applications/NixTalk.app`.
 6. Tell me to click "Download (~480 MB)" in the NixTalk Settings window to fetch the offline Parakeet TDT v3 speech model once, and to grant Microphone and Accessibility permissions in System Settings (open Accessibility for me with `open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"`).
 7. Tell me the default hotkey: hold Right Option to talk, release to transcribe and paste at the cursor. Hotkeys and toggle mode can be changed in the menu bar icon > Settings.
