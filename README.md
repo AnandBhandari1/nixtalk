@@ -30,20 +30,19 @@ After each update, macOS may ask for Accessibility permission again because the 
 
 # NixTalk
 
-NixTalk is a tiny, zero-dependency macOS menu bar app for offline voice typing on Apple Silicon. Hold a hotkey, speak, and your words are transcribed locally on CoreML and pasted right at your cursor.
+NixTalk is a small macOS menu bar app for offline voice typing on Apple Silicon. Hold a hotkey, speak, and your words are transcribed locally on CoreML and pasted right at your cursor.
 
-100% native Swift. No account, no cloud, no third-party code dependencies.
+100% native Swift. No account, no cloud.
 
 ## Features
 
-- **Zero-dependency native Swift:** Links only Apple system frameworks (`CoreML`, `AVFoundation`, `AppKit`, `SwiftUI`). The app bundle is under 1 MB.
+- **Native Swift:** Uses Apple system frameworks and [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0). The app is about 23 MB.
 - **Separate in-app model download:** No giant 1 GB app download. On first launch, download the open-source [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) CoreML model (~480 MB) right inside **Settings → Speech Model** with live progress, cancel, reveal, and delete controls. Once downloaded, transcription runs 100% offline.
-- **Fast on-device CoreML:** Runs on Apple Neural Engine / CPU with smart silence-point splitting for recordings longer than 15 seconds.
+- **Fast on-device CoreML:** Runs on Apple Neural Engine / CPU with overlapped chunking for recordings longer than 15 seconds.
 - **Live waveform overlay:** Subtle floating waveform pill at the top of the screen while recording and transcribing.
 - **Customizable hotkeys:** Bind any key combination or single modifier key (Right Option, Right Command, Fn, etc.) in hold-to-talk or press-to-toggle mode.
 - **Recent Dictations:** Click any of your last 5 dictations in the menu bar (kept in memory only) to copy it again.
 - **Clipboard-friendly:** Restores your previous clipboard after pasting and marks temporary writes as `org.nspasteboard.TransientType`.
-- **Optional auto-correct:** Uses macOS's built-in `NSSpellChecker` to clean up spelling before pasting.
 - **Permissions dashboard:** Live Microphone and Accessibility status with one-click System Settings links.
 - **Launch at login:** Native `SMAppService` support.
 

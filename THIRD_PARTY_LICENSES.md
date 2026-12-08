@@ -1,6 +1,12 @@
 # Third-Party Licenses & Disclaimer
 
-NixTalk's source code is 100% MIT-licensed Swift with **zero third-party code dependencies** (Apple system frameworks only).
+NixTalk's source code is MIT-licensed Swift.
+
+## FluidAudio 0.18.4
+
+- **Source:** https://github.com/FluidInference/FluidAudio
+- **Owner:** FluidInference
+- **License:** Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
 
 Any third-party speech models or external assets downloaded separately by the user inside the app are **not** covered by NixTalk's MIT license. They remain the property of their respective owners and are subject to their own respective licenses.
 

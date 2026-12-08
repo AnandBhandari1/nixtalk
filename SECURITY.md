@@ -2,7 +2,7 @@
 
 ## Privacy guarantees
 
-- **Zero third-party code dependencies:** NixTalk is pure Swift linking only Apple system frameworks (`CoreML`, `AVFoundation`, `AppKit`, `SwiftUI`, `Carbon`, `ApplicationServices`, `ServiceManagement`). There is no analytics, telemetry, crash reporting, or account system.
+- **One third-party code dependency:** [FluidAudio](https://github.com/FluidInference/FluidAudio) 0.18.4 runs the speech model. Everything else is Apple system frameworks. NixTalk has no analytics, telemetry, crash reporting, or account system.
 - **On-device speech recognition:** All audio capture and speech-to-text inference runs locally on your Mac using CoreML (Apple Neural Engine / CPU). Your voice audio and transcripts are never sent to any server.
 - **Explicit, user-triggered model download:** No AI model is bundled in the app. When you click **Download** in Settings, NixTalk downloads the open-source NVIDIA Parakeet TDT 0.6B v3 CoreML weights (~480 MB) once from Hugging Face into `~/Library/Application Support/NixTalk/models/parakeet-v3`. After that, NixTalk works 100% offline. You can delete the model at any time from Settings.
 - **Permissions:**

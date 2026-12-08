@@ -15,28 +15,6 @@ final class NixTalkTests: XCTestCase {
         XCTAssertEqual(out, input)
     }
 
-    func testDecodeTokensStripsSpecialTokensAndFormatsSentencePiece() {
-        let vocab: [Int: String] = [
-            0: "<unk>",
-            4: "<|startoftranscript|>",
-            10: "\u{2581}Hello",
-            11: ",",
-            12: "\u{2581}world",
-            13: "!"
-        ]
-        let text = ParakeetASR.decodeTokens([4, 10, 11, 0, 12, 13], vocab: vocab)
-        XCTAssertEqual(text, "Hello, world!")
-    }
-
-    func testSmartSplitPointFindsQuietRegion() {
-        var samples = [Float](repeating: 0.5, count: 260_000)
-        // Put silence between 210_000 and 215_000 (inside the 192k..240k search window)
-        for i in 210_000..<215_000 { samples[i] = 0.0 }
-        let split = ParakeetASR.findSplitPoint(in: samples, start: 0, maxEnd: 240_000)
-        XCTAssertGreaterThanOrEqual(split, 210_000)
-        XCTAssertLessThanOrEqual(split, 215_000)
-    }
-
     func testHotkeyComboDisplay() {
         let modOnly = HotkeyCombo(keyCode: UInt32(kVK_RightOption), modifiers: 0, label: "Right ⌥")
         XCTAssertTrue(modOnly.isModifierOnly)
@@ -51,6 +29,6 @@ final class NixTalkTests: XCTestCase {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
-        XCTAssertFalse(ParakeetASR.isComplete(at: tmp))
+        XCTAssertFalse(Transcriber.isComplete(at: tmp))
     }
 }

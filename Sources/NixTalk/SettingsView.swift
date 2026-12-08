@@ -131,7 +131,6 @@ struct SettingsView: View {
                     Text("Hold to talk").tag(false)
                     Text("Press to start / stop").tag(true)
                 }
-                Toggle("Auto-correct", isOn: $s.autoCorrect)
                 Toggle("Launch at login", isOn: $s.launchAtLogin)
             }
         }

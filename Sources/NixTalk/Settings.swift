@@ -26,7 +26,6 @@ final class Settings: ObservableObject {
 
     @Published var dictationKey: HotkeyCombo { didSet { save(dictationKey, "dictation") } }
     @Published var toggleMode: Bool { didSet { d.set(toggleMode, forKey: "toggleMode") } }
-    @Published var autoCorrect: Bool { didSet { d.set(autoCorrect, forKey: "spellAutoCorrect") } }
     @Published var launchAtLogin: Bool {
         didSet {
             do {
@@ -46,7 +45,6 @@ final class Settings: ObservableObject {
         ud.removeObject(forKey: "engine")
         dictationKey = Settings.load(d, "dictation") ?? HotkeyCombo(keyCode: UInt32(kVK_RightOption), modifiers: 0, label: "Right ⌥")
         toggleMode = d.bool(forKey: "toggleMode")
-        autoCorrect = d.object(forKey: "spellAutoCorrect") as? Bool ?? true
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 

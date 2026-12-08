@@ -171,7 +171,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let samples = recorder.stop()
         busy = true
         bar.show(processing: true)
-        let auto = Settings.shared.autoCorrect
         Task { [transcriber] in
             var text = ""
             do { text = try await transcriber.transcribe(samples) } catch { TextIO.log("asr error: \(error)") }
@@ -180,11 +179,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await MainActor.run {
                 self.bar.hide()
                 self.busy = false
-                let output = auto ? TextIO.autoCorrect(final) : final
-                if !output.isEmpty {
-                    self.recordRecent(output)
+                if !final.isEmpty {
+                    self.recordRecent(final)
                 }
-                TextIO.paste(output)
+                TextIO.paste(final)
             }
         }
     }

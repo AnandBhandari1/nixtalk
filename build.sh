@@ -22,6 +22,12 @@ cp "$BIN/NixTalk" "$APP/Contents/MacOS/NixTalk"
 for f in "$BIN"/*.framework(N); do [ -e "$f" ] && cp -R "$f" "$APP/Contents/Frameworks/"; done
 for b in "$BIN"/*.bundle(N); do [ -e "$b" ] && cp -R "$b" "$APP/Contents/Resources/"; done
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+LICENSES="$APP/Contents/Resources/licenses"
+FLUID=.build/checkouts/FluidAudio
+mkdir -p "$LICENSES"
+cp LICENSE THIRD_PARTY_LICENSES.md "$LICENSES/"
+cp "$FLUID/LICENSE" "$LICENSES/FluidAudio-LICENSE"
+cp -R "$FLUID/ThirdPartyLicenses" "$LICENSES/FluidAudio-ThirdPartyLicenses"
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/NixTalk" 2>/dev/null || true
 
 if $BUNDLE_MODEL; then

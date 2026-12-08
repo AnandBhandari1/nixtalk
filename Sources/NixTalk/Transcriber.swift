@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import FluidAudio
 
 enum ModelStatus: Equatable {
     case notDownloaded
@@ -193,7 +194,19 @@ enum ModelDownloader {
 }
 
 actor Transcriber {
-    private var engine: ParakeetASR?
+    private var manager: AsrManager?
+
+    private static let requiredItems = [
+        "Preprocessor.mlmodelc",
+        "Encoder.mlmodelc",
+        "Decoder.mlmodelc",
+        "JointDecisionv3.mlmodelc",
+        "parakeet_vocab.json"
+    ]
+
+    static func isComplete(at directory: URL) -> Bool {
+        requiredItems.allSatisfy { FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path) }
+    }
 
     static var cacheDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -203,13 +216,13 @@ actor Transcriber {
 
     static var bundledModelURL: URL? {
         guard let dir = Bundle.main.resourceURL?.appendingPathComponent("models/parakeet"),
-              ParakeetASR.isComplete(at: dir) else { return nil }
+              isComplete(at: dir) else { return nil }
         return dir
     }
 
     static var activeModelURL: URL? {
         if let bundled = bundledModelURL { return bundled }
-        if ParakeetASR.isComplete(at: cacheDirectory) { return cacheDirectory }
+        if isComplete(at: cacheDirectory) { return cacheDirectory }
         return nil
     }
 
@@ -230,23 +243,26 @@ actor Transcriber {
     }
 
     func load(from directory: URL? = nil) throws {
-        if engine != nil { return }
+        if manager != nil { return }
         guard let dir = directory ?? Self.activeModelURL else {
-            throw ParakeetError.missingFile("Parakeet TDT v3 model")
+            throw AsrModelsError.loadingFailed("Parakeet TDT v3 model is missing")
         }
-        engine = try ParakeetASR(modelDirectory: dir)
+        let models = try AsrModels.loadLocal(from: dir, version: .v3)
+        manager = AsrManager(config: .default, models: models)
     }
 
     func unload() {
-        engine = nil
+        manager = nil
     }
 
-    func transcribe(_ samples: [Float], modelDirectory: URL? = nil) throws -> String {
-        if engine == nil {
-            try load(from: modelDirectory)
-        }
-        guard let engine else { return "" }
-        return try engine.transcribe(samples)
+    func transcribe(_ samples: [Float], modelDirectory: URL? = nil) async throws -> String {
+        try load(from: modelDirectory)
+        guard let manager, samples.count > 4000 else { return "" }
+        var padded = samples
+        if padded.count < 16000 { padded += [Float](repeating: 0, count: 16000 - padded.count) }
+        var state = TdtDecoderState.make()
+        let result = try await manager.transcribe(padded, decoderState: &state)
+        return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

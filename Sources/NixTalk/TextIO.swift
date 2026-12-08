@@ -63,17 +63,4 @@ enum TextIO {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { restore(saved) }
         }
     }
-
-    static func autoCorrect(_ text: String) -> String {
-        let sc = NSSpellChecker.shared
-        let types = NSTextCheckingResult.CheckingType.correction.rawValue | NSTextCheckingResult.CheckingType.spelling.rawValue
-        let results = sc.check(text, range: NSRange(location: 0, length: (text as NSString).length), types: types, options: [:], inSpellDocumentWithTag: 0, orthography: nil, wordCount: nil)
-        var out = text as NSString
-        for r in results.reversed() {
-            var rep = r.replacementString
-            if rep == nil, r.resultType == .spelling { rep = sc.correction(forWordRange: r.range, in: text, language: sc.language(), inSpellDocumentWithTag: 0) }
-            if let rep { out = out.replacingCharacters(in: r.range, with: rep) as NSString }
-        }
-        return out as String
-    }
 }
